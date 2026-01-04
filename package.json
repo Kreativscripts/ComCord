@@ -1,0 +1,25 @@
+{
+  "name": "comcord",
+  "version": "2.0.0",
+  "description": "Discord-like web client with multi-server, VC, and HTTPS support",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "discord.js": "^14.23.2",
+    "express": "^4.21.2",
+    "helmet": "^7.1.0",
+    "multer": "^2.0.2",
+    "socket.io": "^4.8.1",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "Fav_Nonchalant",
+  "license": "SEE LICENSE IN LICENSE"
+}

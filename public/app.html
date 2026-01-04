@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tele Fav - Client</title>
+<style>
+:root {
+--bg: #0f1113;
+--panel: #121316;
+--muted: #8b9096;
+--text: #e6e7e8;
+--accent: #5865f2;
+--glass: rgba(255,255,255,0.02)
+}
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+html, body {
+height: 100%;
+margin: 0;
+font-family: Inter, system-ui, Arial, sans-serif;
+background: linear-gradient(180deg, var(--bg), #060607);
+color: var(--text);
+overflow: hidden;
+}
+.app {
+display: grid;
+grid-template-columns: 80px 260px 1fr 320px;
+gap: 12px;
+padding: 12px;
+height: 100vh;
+}
+.panel {
+background: linear-gradient(180deg, var(--panel), #0b0b0c);
+border-radius: 12px;
+padding: 10px;
+box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+overflow: hidden;
+}
+.servers {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 6px;
+padding-top: 8px;
+height: 100%;
+overflow: auto;
+}
+.server-btn {
+width: 50px;
+height: 50px;
+border-radius: 10px;
+overflow: hidden;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+background: var(--glass);
+border: none;
+color: var(--text);
+font-weight: bold;
+}
+.server-btn img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+.server-btn.active {
+outline: 3px solid var(--accent);
+}
+.left-scroll {
+height: calc(100vh - 120px);
+overflow: auto;
+padding-right: 6px;
+}
+.category {
+margin-top: 12px;
+padding: 8px 0;
+border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.category-name {
+font-size: 12px;
+font-weight: 700;
+color: var(--muted);
+text-transform: uppercase;
+margin-bottom: 6px;
+padding: 0 8px;
+}
+.channel-item {
+display: flex;
+gap: 10px;
+align-items: center;
+padding: 8px;
+border-radius: 8px;
+cursor: pointer;
+margin-top: 2px;
+user-select: none;
+}
+.channel-item:hover {
+background: rgba(255,255,255,0.02);
+}
+.channel-item.active {
+background: rgba(88,101,242,0.08);
+}
+.center {
+display: flex;
+flex-direction: column;
+height: 100%;
+}
+.header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 6px;
+}
+.chat-panel {
+flex: 1;
+display: flex;
+flex-direction: column;
+border-radius: 10px;
+overflow: hidden;
+padding: 10px;
+background: linear-gradient(180deg, var(--glass), transparent);
+}
+.chat-view {
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 8px;
+overflow: auto;
+padding: 8px;
+}
+.msg {
+display: flex;
+gap: 12px;
+align-items: flex-start;
+padding: 8px;
+border-radius: 10px;
+background: transparent;
+}
+.avatar {
+width: 44px;
+height: 44px;
+border-radius: 50%;
+flex-shrink: 0;
+object-fit: cover;
+}
+.content {
+flex: 1;
+}
+.header-line {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-bottom: 4px;
+}
+.username {
+font-weight: 700;
+}
+.ts {
+margin-left: auto;
+color: var(--muted);
+font-size: 12px;
+}
+.input-wrap {
+display: flex;
+gap: 10px;
+padding: 10px;
+background: rgba(255,255,255,0.02);
+border-radius: 10px;
+align-items: flex-end;
+position: relative;
+}
+.textarea {
+flex: 1;
+padding: 10px;
+border-radius: 8px;
+background: transparent;
+border: 1px solid rgba(255,255,255,0.03);
+color: var(--text);
+resize: vertical;
+min-height: 48px;
+outline: none;
+font-family: inherit;
+font-size: 14px;
+}
+.paste-overlay {
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+background: rgba(88, 101, 242, 0.1);
+border: 2px dashed var(--accent);
+border-radius: 8px;
+display: none;
+align-items: center;
+justify-content: center;
+font-weight: bold;
+font-size: 16px;
+z-index: 10;
+}
+.paste-overlay.active {
+display: flex;
+}
+.send-btn {
+padding: 10px 14px;
+border-radius: 8px;
+background: var(--accent);
+color: #fff;
+border: none;
+cursor: pointer;
+font-family: inherit;
+font-size: 14px;
+}
+.send-btn:disabled {
+opacity: 0.5;
+cursor: not-allowed;
+}
+.right-panel {
+height: calc(100vh - 28px);
+overflow: auto;
+}
+.member {
+display: flex;
+gap: 10px;
+align-items: center;
+padding: 8px;
+border-radius: 8px;
+}
+.member-roles {
+display: flex;
+gap: 4px;
+flex-wrap: wrap;
+margin-top: 2px;
+}
+.role-tag {
+background: rgba(255,255,255,0.1);
+padding: 2px 6px;
+border-radius: 4px;
+font-size: 10px;
+}
+.pres-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+}
+.online { background: #39b54a; }
+.idle { background: #f7b500; }
+.dnd { background: #ff5c5c; }
+.offline { background: #5a5f65; }
+.controls {
+display: flex;
+gap: 8px;
+align-items: center;
+}
+.small {
+font-size: 13px;
+color: var(--muted);
+}
+.text {
+word-break: break-word;
+line-height: 1.4;
+}
+.typing {
+font-style: italic;
+color: var(--muted);
+}
+.attachment {
+margin-top: 8px;
+max-width: 400px;
+}
+.attachment img, .attachment video {
+max-width: 100%;
+border-radius: 8px;
+}
+.attachment-file {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 8px;
+background: rgba(255,255,255,0.05);
+border-radius: 6px;
+text-decoration: none;
+color: var(--text);
+}
+.embed {
+border-left: 4px solid var(--accent);
+padding: 8px 12px;
+background: rgba(255,255,255,0.02);
+border-radius: 4px;
+margin-top: 8px;
+}
+.embed-title {
+font-weight: 700;
+margin-bottom: 4px;
+color: var(--accent);
+}
+.embed-description {
+color: var(--text);
+line-height: 1.4;
+}
+.pasted-files {
+margin-top: 8px;
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+}
+.pasted-file {
+background: rgba(255,255,255,0.05);
+padding: 8px;
+border-radius: 6px;
+display: flex;
+align-items: center;
+gap: 8px;
+max-width: 200px;
+}
+.pasted-file img {
+width: 40px;
+height: 40px;
+object-fit: cover;
+border-radius: 4px;
+}
+.pasted-file-info {
+flex: 1;
+min-width: 0;
+}
+.pasted-file-name {
+font-size: 12px;
+font-weight: 500;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.pasted-file-size {
+font-size: 10px;
+color: var(--muted);
+}
+.remove-file {
+background: none;
+border: none;
+color: var(--muted);
+cursor: pointer;
+padding: 2px;
+}
+.remove-file:hover {
+color: #ff5c5c;
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="panel servers" id="servers"></div>
+<div class="panel left-panel">
+<div class="small" id="guild-name">No guild selected</div>
+<div class="left-scroll" id="channels"></div>
+</div>
+<div class="panel center">
+<div class="header">
+<div>
+<div id="channel-header" style="font-weight:800;font-size:16px">No channel</div>
+<div class="small" id="channel-sub">Select a channel</div>
+</div>
+<div class="controls">
+<button id="joinVC" class="send-btn">Join VC</button>
+<button id="muteBtn" class="send-btn">Mute</button>
+<button id="deafBtn" class="send-btn">Deaf</button>
+</div>
+</div>
+<div class="chat-panel">
+<div id="chat" class="chat-view"></div>
+</div>
+<div style="margin-top:10px">
+<div class="input-wrap">
+<div class="paste-overlay" id="pasteOverlay">Drop files or paste to upload</div>
+<textarea id="msg" class="textarea" placeholder="Type a message (Enter to send). You can also paste images/files with Ctrl+V" disabled></textarea>
+<button id="send" class="send-btn" disabled>Send</button>
+</div>
+<div id="pastedFiles" class="pasted-files"></div>
+<div class="small typing" id="typing-indicator" style="margin-top:6px"></div>
+</div>
+</div>
+<div class="panel right-panel">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="font-weight:700">Members</div>
+<div class="small" id="member-count">0</div>
+</div>
+<div id="members" style="margin-top:8px"></div>
+</div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io({ transports: ["websocket", "polling"] })
+let guilds = []
+let currentGuild = null
+let currentChannel = null
+const serversEl = document.getElementById("servers")
+const channelsEl = document.getElementById("channels")
+const chatEl = document.getElementById("chat")
+const guildNameEl = document.getElementById("guild-name")
+const channelHeader = document.getElementById("channel-header")
+const channelSub = document.getElementById("channel-sub")
+const membersEl = document.getElementById("members")
+const memberCountEl = document.getElementById("member-count")
+const msgInput = document.getElementById("msg")
+const sendBtn = document.getElementById("send")
+const joinVCBtn = document.getElementById("joinVC")
+const muteBtn = document.getElementById("muteBtn")
+const deafBtn = document.getElementById("deafBtn")
+const typingIndicator = document.getElementById("typing-indicator")
+const pasteOverlay = document.getElementById("pasteOverlay")
+const pastedFilesEl = document.getElementById("pastedFiles")
+
+let lastMessages = []
+let members = []
+let typingTimeout = null
+let pastedFiles = []
+
+socket.on("connect", () => {
+console.log("Connected to server")
+socket.emit("get_guilds")
+enableInputs(false)
+})
+
+socket.on("disconnect", () => {
+console.log("Disconnected from server")
+enableInputs(false)
+})
+
+socket.on("connected", (data) => {
+console.log("Server ready:", data)
+})
+
+msgInput.addEventListener('paste', handlePaste)
+msgInput.addEventListener('dragover', handleDragOver)
+msgInput.addEventListener('drop', handleDrop)
+msgInput.addEventListener('dragenter', handleDragEnter)
+msgInput.addEventListener('dragleave', handleDragLeave)
+
+function handleDragEnter(e) {
+e.preventDefault()
+pasteOverlay.classList.add('active')
+}
+
+function handleDragLeave(e) {
+e.preventDefault()
+if (!e.currentTarget.contains(e.relatedTarget)) {
+pasteOverlay.classList.remove('active')
+}
+}
+
+function handleDragOver(e) {
+e.preventDefault()
+}
+
+function handleDrop(e) {
+e.preventDefault()
+pasteOverlay.classList.remove('active')
+
+const files = Array.from(e.dataTransfer.files)
+if (files.length > 0) {
+processFiles(files)
+}
+}
+
+function handlePaste(e) {
+const items = e.clipboardData?.items
+if (!items) return
+
+const files = []
+for (let i = 0; i < items.length; i++) {
+const item = items[i]
+if (item.kind === 'file') {
+const file = item.getAsFile()
+if (file) files.push(file)
+}
+}
+
+if (files.length > 0) {
+e.preventDefault()
+processFiles(files)
+}
+}
+
+function processFiles(files) {
+files.forEach(file => {
+const reader = new FileReader()
+reader.onload = function(e) {
+const fileData = {
+name: file.name,
+type: file.type,
+size: file.size,
+data: e.target.result,
+id: Date.now() + Math.random()
+}
+pastedFiles.push(fileData)
+renderPastedFiles()
+}
+reader.readAsDataURL(file)
+})
+}
+
+function renderPastedFiles() {
+pastedFilesEl.innerHTML = ''
+pastedFiles.forEach((file, index) => {
+const fileEl = document.createElement('div')
+fileEl.className = 'pasted-file'
+
+let preview = ''
+if (file.type.startsWith('image/')) {
+preview = `<img src="${file.data}" alt="${file.name}">`
+} else {
+preview = `<div style="width:40px;height:40px;background:var(--accent);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;">${getFileIcon(file.type)}</div>`
+}
+
+fileEl.innerHTML = `
+${preview}
+<div class="pasted-file-info">
+<div class="pasted-file-name">${escapeHtml(file.name)}</div>
+<div class="pasted-file-size">${formatFileSize(file.size)}</div>
+</div>
+<button class="remove-file" onclick="removePastedFile(${index})">×</button>
+`
+pastedFilesEl.appendChild(fileEl)
+})
+}
+
+function getFileIcon(type) {
+if (type.startsWith('video/')) return '🎬'
+if (type.startsWith('audio/')) return '🎵'
+if (type.includes('pdf')) return '📄'
+if (type.includes('zip') || type.includes('rar')) return '📦'
+return '📎'
+}
+
+function formatFileSize(bytes) {
+if (bytes === 0) return '0 Bytes'
+const k = 1024
+const sizes = ['Bytes', 'KB', 'MB', 'GB']
+const i = Math.floor(Math.log(bytes) / Math.log(k))
+return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+function removePastedFile(index) {
+pastedFiles.splice(index, 1)
+renderPastedFiles()
+}
+
+window.removePastedFile = removePastedFile
+
+socket.emit("get_guilds")
+
+socket.on("guild_list", d => {
+guilds = d
+serversEl.innerHTML = ""
+d.forEach(g => {
+const b = document.createElement("button")
+b.className = "server-btn"
+b.title = g.name
+if (g.icon) {
+const img = document.createElement("img")
+img.src = g.icon
+img.alt = g.name
+b.appendChild(img)
+} else {
+b.textContent = g.name[0] || "?"
+}
+b.addEventListener("click", () => selectGuild(g.id))
+serversEl.appendChild(b)
+})
+})
+
+function selectGuild(gid) {
+currentGuild = guilds.find(x => x.id === gid)
+guildNameEl.textContent = currentGuild ? currentGuild.name : "No guild selected"
+channelsEl.innerHTML = ""
+
+if (!currentGuild) {
+enableInputs(false)
+return
+}
+
+const categories = new Map()
+const uncategorized = []
+
+currentGuild.channels.forEach(ch => {
+if (ch.type === 4) {
+categories.set(ch.id, {
+...ch,
+channels: []
+})
+} else if (ch.parentId && categories.has(ch.parentId)) {
+categories.get(ch.parentId).channels.push(ch)
+} else {
+uncategorized.push(ch)
+}
+})
+
+categories.forEach(category => {
+const categoryEl = document.createElement("div")
+categoryEl.className = "category"
+
+const categoryName = document.createElement("div")
+categoryName.className = "category-name"
+categoryName.textContent = category.name
+categoryEl.appendChild(categoryName)
+
+category.channels.forEach(ch => {
+const el = document.createElement("div")
+el.className = "channel-item"
+el.innerHTML = `<div style="width:24px">${ch.type === 2 ? "🔊" : "#"}</div><div style="flex:1">${ch.name}</div>`
+el.addEventListener("click", () => selectChannel(ch))
+categoryEl.appendChild(el)
+})
+
+channelsEl.appendChild(categoryEl)
+})
+
+uncategorized.forEach(ch => {
+const el = document.createElement("div")
+el.className = "channel-item"
+el.innerHTML = `<div style="width:24px">${ch.type === 2 ? "🔊" : "#"}</div><div style="flex:1">${ch.name}</div>`
+el.addEventListener("click", () => selectChannel(ch))
+channelsEl.appendChild(el)
+})
+
+socket.emit("get_members", { guildId: currentGuild.id })
+}
+
+function selectChannel(ch) {
+currentChannel = ch
+channelHeader.textContent = (ch.type === 2 ? "🔊 " : "# ") + ch.name
+channelSub.textContent = ch.id
+
+if (ch.type === 2) {
+chatEl.innerHTML = "<div class='small' style='text-align: center; padding: 20px;'>Voice channel selected</div>"
+enableInputs(false)
+socket.emit("get_members", { guildId: currentGuild.id })
+} else {
+enableInputs(true)
+socket.emit("get_messages", { channelId: ch.id })
+}
+}
+
+function enableInputs(enabled) {
+msgInput.disabled = !enabled
+sendBtn.disabled = !enabled
+}
+
+socket.on("channel_messages", d => {
+if (d.channelId !== (currentChannel && currentChannel.id)) return
+lastMessages = d.messages || []
+renderMessages()
+})
+
+socket.on("new_message", d => {
+if (d.channelId !== (currentChannel && currentChannel.id)) return
+lastMessages.push(d.message)
+renderMessages()
+scrollToBottom()
+})
+
+socket.on("update_message", d => {
+if (d.channelId !== (currentChannel && currentChannel.id)) return
+lastMessages = lastMessages.map(m => m.id === d.message.id ? d.message : m)
+renderMessages()
+})
+
+socket.on("delete_message", d => {
+if (d.channelId !== (currentChannel && currentChannel.id)) return
+lastMessages = lastMessages.filter(m => m.id !== d.id)
+renderMessages()
+})
+
+socket.on("members_list", d => {
+if (!currentGuild || d.guildId !== currentGuild.id) return
+members = d.members || []
+renderMembers()
+})
+
+socket.on("presence_update", d => {
+if (!currentGuild || d.guildId !== currentGuild.id) return
+const idx = members.findIndex(m => m.id === d.member.id)
+if (idx !== -1) {
+members[idx] = d.member
+} else {
+members.push(d.member)
+}
+renderMembers()
+})
+
+socket.on("typing", d => {
+if (!currentChannel || d.channelId !== currentChannel.id) return
+typingIndicator.textContent = d.userName + " is typing..."
+clearTimeout(typingTimeout)
+typingTimeout = setTimeout(() => {
+typingIndicator.textContent = ""
+}, 4000)
+})
+
+socket.on("typing_stopped", d => {
+if (!currentChannel || d.channelId !== currentChannel.id) return
+typingIndicator.textContent = ""
+})
+
+function renderMessages() {
+chatEl.innerHTML = ""
+
+if (lastMessages.length === 0) {
+chatEl.innerHTML = "<div class='small' style='text-align: center; padding: 20px;'>No messages yet</div>"
+return
+}
+
+lastMessages.forEach(m => {
+const el = document.createElement("div")
+el.className = "msg"
+
+const av = document.createElement("img")
+av.className = "avatar"
+av.src = m.author.avatar || "https://cdn.discordapp.com/embed/avatars/0.png"
+av.alt = m.author.displayName
+
+const cont = document.createElement("div")
+cont.className = "content"
+
+const head = document.createElement("div")
+head.className = "header-line"
+
+const name = document.createElement("div")
+name.className = "username"
+name.textContent = m.author.displayName + (m.author.bot ? " [BOT]" : "")
+name.style.color = m.author.color || "#ffffff"
+
+const ts = document.createElement("div")
+ts.className = "ts"
+ts.textContent = new Date(m.timestamp).toLocaleString()
+
+head.appendChild(name)
+head.appendChild(ts)
+cont.appendChild(head)
+
+if (m.reference) {
+const rb = document.createElement("div")
+rb.className = "small"
+rb.textContent = "↩ Replying to message"
+cont.appendChild(rb)
+}
+
+if (m.content) {
+const txt = document.createElement("div")
+txt.className = "text"
+txt.innerHTML = escapeHtml(m.content).replace(/\n/g, '<br>')
+cont.appendChild(txt)
+}
+
+if (m.embeds && m.embeds.length) {
+m.embeds.forEach(e => {
+const embedEl = document.createElement("div")
+embedEl.className = "embed"
+
+if (e.title) {
+const titleEl = document.createElement("div")
+titleEl.className = "embed-title"
+titleEl.textContent = e.title
+embedEl.appendChild(titleEl)
+}
+
+if (e.description) {
+const descEl = document.createElement("div")
+descEl.className = "embed-description"
+descEl.innerHTML = escapeHtml(e.description).replace(/\n/g, '<br>')
+embedEl.appendChild(descEl)
+}
+
+cont.appendChild(embedEl)
+})
+}
+
+if (m.attachments && m.attachments.length) {
+m.attachments.forEach(a => {
+const attachmentEl = document.createElement("div")
+attachmentEl.className = "attachment"
+
+const ext = a.url.split(".").pop().toLowerCase()
+const isImage = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "svg"].includes(ext)
+const isVideo = ["mp4", "webm", "ogg", "mov", "avi"].includes(ext)
+
+if (isImage) {
+const img = document.createElement("img")
+img.src = a.url
+img.alt = a.name
+img.loading = "lazy"
+attachmentEl.appendChild(img)
+} else if (isVideo) {
+const video = document.createElement("video")
+video.src = a.url
+video.controls = true
+video.style.maxWidth = "100%"
+attachmentEl.appendChild(video)
+} else {
+const link = document.createElement("a")
+link.href = a.url
+link.className = "attachment-file"
+link.target = "_blank"
+link.innerHTML = `
+<div style="font-size: 24px;">📎</div>
+<div>
+<div style="font-weight: 500;">${escapeHtml(a.name)}</div>
+<div class="small">Click to download</div>
+</div>
+`
+attachmentEl.appendChild(link)
+}
+
+cont.appendChild(attachmentEl)
+})
+}
+
+el.appendChild(av)
+el.appendChild(cont)
+chatEl.appendChild(el)
+})
+
+scrollToBottom()
+}
+
+function renderMembers() {
+membersEl.innerHTML = ""
+memberCountEl.textContent = members.length
+
+members
+.sort((a, b) => {
+
+const statusOrder = { online: 0, idle: 1, dnd: 2, offline: 3 }
+if (statusOrder[a.presence] !== statusOrder[b.presence]) {
+return statusOrder[a.presence] - statusOrder[b.presence]
+}
+
+if (a.bot !== b.bot) return a.bot ? 1 : -1
+
+const aHighestRole = a.roles[0]?.position || 0
+const bHighestRole = b.roles[0]?.position || 0
+if (aHighestRole !== bHighestRole) return bHighestRole - aHighestRole
+
+return a.displayName.localeCompare(b.displayName)
+})
+.forEach(m => {
+const el = document.createElement("div")
+el.className = "member"
+
+const pres = document.createElement("div")
+pres.className = "pres-dot " + (m.presence === "online" ? "online" :
+m.presence === "idle" ? "idle" :
+m.presence === "dnd" ? "dnd" : "offline")
+
+const av = document.createElement("img")
+av.className = "avatar"
+av.src = m.avatar || "https://cdn.discordapp.com/embed/avatars/0.png"
+av.alt = m.displayName
+av.style.width = "32px"
+av.style.height = "32px"
+
+const info = document.createElement("div")
+info.style.flex = "1"
+
+const name = document.createElement("div")
+name.textContent = m.displayName
+name.style.color = m.color || "#ffffff"
+name.style.fontWeight = "500"
+
+const roles = document.createElement("div")
+roles.className = "member-roles"
+
+m.roles.slice(0, 3).forEach(role => {
+if (role.name !== "@everyone") {
+const roleEl = document.createElement("span")
+roleEl.className = "role-tag small"
+roleEl.textContent = role.name
+roleEl.style.backgroundColor = role.color !== "#000000" ? role.color + "40" : "rgba(255,255,255,0.1)"
+roleEl.style.color = role.color !== "#000000" ? role.color : "var(--text)"
+roles.appendChild(roleEl)
+}
+})
+
+info.appendChild(name)
+if (m.roles.length > 1) {
+info.appendChild(roles)
+}
+
+el.appendChild(pres)
+el.appendChild(av)
+el.appendChild(info)
+membersEl.appendChild(el)
+})
+}
+
+function escapeHtml(text) {
+const div = document.createElement("div")
+div.textContent = text
+return div.innerHTML
+}
+
+function scrollToBottom() {
+setTimeout(() => {
+chatEl.scrollTop = chatEl.scrollHeight
+}, 50)
+}
+
+sendBtn.addEventListener("click", sendMessage)
+msgInput.addEventListener("keydown", e => {
+if (e.key === "Enter" && !e.shiftKey) {
+e.preventDefault()
+sendMessage()
+}
+})
+
+async function sendMessage() {
+const txt = msgInput.value.trim()
+if ((!txt && pastedFiles.length === 0) || !currentChannel) return
+
+try {
+if (pastedFiles.length > 0) {
+
+const response = await fetch('/paste-upload', {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+},
+body: JSON.stringify({
+channelId: currentChannel.id,
+content: txt,
+files: pastedFiles
+})
+})
+
+const result = await response.json()
+if (result.ok) {
+
+msgInput.value = ""
+pastedFiles = []
+renderPastedFiles()
+} else {
+alert('Failed to send message with files: ' + result.error)
+}
+} else {
+
+socket.emit("send_message", {
+channelId: currentChannel.id,
+content: txt,
+replyTo: null
+})
+msgInput.value = ""
+}
+
+socket.emit("typing", { channelId: currentChannel.id, userName: "You" })
+} catch (error) {
+console.error('Error sending message:', error)
+alert('Failed to send message')
+}
+}
+
+joinVCBtn.style.display = "none"
+muteBtn.style.display = "none"
+deafBtn.style.display = "none"
+</script>
+</body>
+</html>
